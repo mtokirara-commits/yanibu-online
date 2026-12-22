@@ -12783,7 +12783,7 @@ function render(deal){const g=G,me=g.hands[0],pos=g.P==2?['','t']:g.P==3?['','l'
  const t=g.disc[g.disc.length-1],rd=mine&&g.sel.length;
  $('#pd').className='pile'+(rd?' rd':'');$('#pc').className='pile'+(rd?' rd':'');
  $('#pd').innerHTML=bk('--w:78px;box-shadow:3px 3px 0 #3a2a8a,6px 6px 0 #1f1a63')+`山札　${g.deck.length}枚`;$('#pc').innerHTML=cardH(t,g.fresh?'nw':'','--w:78px')+'捨て札';g.fresh=0;
- const hd=$('#hand');hd.style.setProperty('--n',Math.max(1,me.length));const handKey=me.map(c=>`${c.id}:${!!c.hid}`).join(',');if(deal||hd.dataset.cards!==handKey){hd.dataset.cards=handKey;hd.innerHTML=me.map((c,i)=>`<div class="card${g.sel.includes(c)?' sel':''}${deal?' dl':''}" style="--i:${i}${deal?`;animation-delay:${i*.065}s`:''}" data-i="${i}">${csvg(c)}</div>`).join('')}else [...hd.children].forEach((el,i)=>el.classList.toggle('sel',g.sel.includes(me[i])));$('#mt').classList.toggle('myturn',!!mine);
+ const hd=$('#hand');hd.style.setProperty('--n',Math.max(1,me.length));const handKey=me.map(c=>`${c.id}:${!!c.hid}`).join(',');if(deal||hd.dataset.n!=g.n){hd._new=-1}else if(hd.dataset.cards!==handKey){hd._new=hd._len&&me.length<=hd._len?me.length-1:-1}if(deal||hd.dataset.cards!==handKey){hd.dataset.cards=handKey;hd.dataset.n=g.n;hd._len=me.length;hd.innerHTML=me.map((c,i)=>`<div class="card${g.sel.includes(c)?' sel':''}${i===hd._new?' latest':''}${deal?' dl':''}" style="--i:${i}${deal?`;animation-delay:${i*.065}s`:''}" data-i="${i}">${csvg(c)}</div>`).join('')}else [...hd.children].forEach((el,i)=>el.classList.toggle('sel',g.sel.includes(me[i])));$('#mt').classList.toggle('myturn',!!mine);
  const cf=me.filter(c=>!c.hid);$('#mt').innerHTML=`<span>${ICON?`<i class="mav" style="background-image:url(${ICON})"></i>`:''}${g.names[0]}</span><span class="ch">${g.turn<0?'':mine?'あなたの番':g.decl>=0&&g.turn!=g.decl&&g.turn!=0?g.names[g.decl]+'が宣言':g.names[g.turn]+'の番'}</span><span class="sc">合計 ${sc(cf)}点${me.length>cf.length?'＋？':''}</span>`;
  $('#bDecl').disabled=!(mine&&g.decl<0&&g.tc[0]>=1&&sc(me)<=5);$('#bDecl').style.display=g.decl>=0?'none':'';$('#bStay').style.display=$('#bGive').style.display=mine&&g.decl>=0?'':'none'}
 $('#hand').onclick=e=>{const d=e.target.closest('.card'),g=G;if(!d||!g.res||g.turn!=0)return;const c=g.hands[0][+d.dataset.i];if(c.hid)return;
@@ -12875,10 +12875,10 @@ async function reveal(){const g=G;g.turn=-1;$('#rev').classList.remove('tense','
  for(let i=0;i<g.P;i++){const w=i==g.decl?ok:!ok&&cnt.includes(i),l=i==g.decl?!ok:ok;if(w)g.w[i]++;else if(l)g.l[i]++}
  g.loser=ok?C.slice().sort((a,b)=>key(g.hands[b])-key(g.hands[a]))[0]:g.decl;
  const histId=g.session?g.session+':'+g.n:null;if(!histId||!HIS.some(h=>h.id===histId))HIS.push({n:g.n,r:LB,x:d[0],t:g.money[0],p:g.names[0],id:histId});HIS=HIS.slice(-100);try{localStorage.setItem('yh',JSON.stringify(HIS))}catch(e){}
- const last=g.n>=CFG.games;const RS=Array.from({length:g.P},(_,i)=>{const w=i==g.decl?ok:!ok&&cnt.includes(i),l=i==g.decl?!ok:ok;return w?1:l?-1:0}),WL=['負け','－','勝ち'];
+ const last=g.n>=CFG.games+(g.ext|0);const RS=Array.from({length:g.P},(_,i)=>{const w=i==g.decl?ok:!ok&&cnt.includes(i),l=i==g.decl?!ok:ok;return w?1:l?-1:0}),WL=['負け','－','勝ち'];
  await showOutcome(outcome,LB,outcomeDesc,d[0],sc(g.hands[g.decl]),sc(g.hands[0]));if(g.dead)return;
- ov(`<div class="result-page" data-outcome="${outcome}" data-negative="${d[0]<0}"><div class="result-top"><b>Yanibu Online</b><span>第 ${g.n} ゲーム / ${CFG.games}</span></div><div class="result-body"><div class="result-hero">${motionMark(outcome)}<div class="outcome-kicker">${me===4?'SAFE':me<2?'YANIBU':'ASAF'} / ${me===4?'AVOIDED':me===0||me===2?'SUCCESS':'FAILED'}</div><h1>${LB}</h1><div class="outcome-desc">${outcomeDesc}</div>${CFG.pay===0?`<div class="sub">今回の結果</div><div class="big ${moneyClass(RS[0])}">${WL[RS[0]+1]}</div>`:`<div class="sub">今回の収支</div><div class="big ${moneyClass(d[0])}">${moneyDisplay(d[0])}</div>`}</div><div><div class="result-caption">${CFG.pay===0?"プレイヤー別結果":"プレイヤー別収支"}</div><div class="result-list"><div class="result-line head"><span>プレイヤー</span><span>今回</span><span>累計</span></div>${g.names.map((n,i)=>`<div class="result-line ${i===0?'mine':''}" style="--row:${i+1}"><span class="person"><i></i>${safeName(n)}</span>${CFG.pay===0?`<b class="${moneyClass(RS[i])}">${WL[RS[i]+1]}</b><span>${g.w[i]}勝${g.l[i]}敗</span>`:`<b class="${moneyClass(d[i])}">${yen(d[i])}</b><span class="${moneyClass(g.money[i])}">${yen(g.money[i])}</span>`}</div>`).join('')}</div></div></div><div class="result-footer"><button class="gold" id="bN">${last?'最終結果':'次のゲーム'}</button></div></div>`);
- if(CFG.pay!==0)animateMoney(d[0]);NETRESULT();$('#bN').onclick=()=>NETNEXT(last)}
+ ov(`<div class="result-page" data-outcome="${outcome}" data-negative="${d[0]<0}"><div class="result-top"><b>Yanibu Online</b><span>第 ${g.n} ゲーム / ${CFG.games+(g.ext|0)}</span></div><div class="result-body"><div class="result-hero">${motionMark(outcome)}<div class="outcome-kicker">${me===4?'SAFE':me<2?'YANIBU':'ASAF'} / ${me===4?'AVOIDED':me===0||me===2?'SUCCESS':'FAILED'}</div><h1>${LB}</h1><div class="outcome-desc">${outcomeDesc}</div>${CFG.pay===0?`<div class="sub">今回の結果</div><div class="big ${moneyClass(RS[0])}">${WL[RS[0]+1]}</div>`:`<div class="sub">今回の収支</div><div class="big ${moneyClass(d[0])}">${moneyDisplay(d[0])}</div>`}</div><div><div class="result-caption">${CFG.pay===0?"プレイヤー別結果":"プレイヤー別収支"}</div><div class="result-list"><div class="result-line head"><span>プレイヤー</span><span>今回</span><span>累計</span></div>${g.names.map((n,i)=>`<div class="result-line ${i===0?'mine':''}" style="--row:${i+1}"><span class="person"><i></i>${safeName(n)}</span>${CFG.pay===0?`<b class="${moneyClass(RS[i])}">${WL[RS[i]+1]}</b><span>${g.w[i]}勝${g.l[i]}敗</span>`:`<b class="${moneyClass(d[i])}">${yen(d[i])}</b><span class="${moneyClass(g.money[i])}">${yen(g.money[i])}</span>`}</div>`).join('')}</div></div></div><div class="result-footer"><button class="gold" id="bN">${last?'最終結果':'次のゲーム'}</button></div></div>`);
+ if(CFG.pay!==0)animateMoney(d[0]);NETRESULT();$('#bN').onclick=()=>last?extOffer():NETNEXT(false)}
 const safeName=n=>String(n).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const moneyClass=n=>n>0?'pos':n<0?'neg':'neutral';
 const moneyDisplay=n=>yen(n).replace('円','<small>円</small>');
@@ -13005,6 +13005,7 @@ function onMsg(seat,m,c){const g=G;switch(m.t){
  case'sync':if(NET.locked&&G)sendResume(seat);break;
  case'ready':if(!NET.locked){ROOM.ready[seat]=true;lobbySync()}break;
  case'revdone':NET.seats[seat].rd=1;break;
+ case'ext':if(NET.extW&&NET.extW.seat===seat&&[0,1,3,5].includes(m.n))NET.extW.res(m.n);break;
  case'bye':if(NET.locked){NET.seats[seat].cpu=true}else{NET.seats[seat]={token:null,name:'',conn:null,lost:0,seen:0,cpu:false};ROOM.ready[seat]=false;lobbySync()}try{c.close()}catch(e){}break;
  case'shuf':{const w=NET.shufW;if(w&&w.seat===seat&&Number.isInteger(m.n)&&m.n>=1&&m.n<=10){NET.shufW=null;w.res(m.n)}break}
  case'pick':{const w=NET.pickW,a=m.ids;if(w&&w.seat===seat&&Array.isArray(a)&&a.length==2&&a[0]!==a[1]&&a.every(k=>Number.isInteger(k)&&k>=0&&k<w.own.length&&w.own[k]<0)){NET.pickW=null;w.res(a)}break}
@@ -13032,7 +13033,7 @@ const NETPICK=(p,own)=>{const r=waitSeat(p,'pickW',INPUT_LIMIT,()=>null);NET.pic
 /* ---------- host: 状態配信（各子機には「その人に見える情報」だけ） ---------- */
 function view(seat,full){const g=G,P=g.P,ix=[...Array(P).keys()].map(j=>(j+seat)%P),R=c=>(c-seat+P)%P,top=g.disc[g.disc.length-1];
  const st={};ix.forEach((c,j)=>{if(g.st[c])st[j]=g.st[c]});
- return{session:g.session,P,n:g.n,ph:NET.ph,seq:g.seq|0,names:ix.map(c=>g.names[c]),money:ix.map(c=>g.money[c]),w:ix.map(c=>g.w[c]),l:ix.map(c=>g.l[c]),dir:g.dir,B:g.B,A:g.A,sp:g.sp,
+ return{session:g.session,P,n:g.n,ph:NET.ph,seq:g.seq|0,names:ix.map(c=>g.names[c]),money:ix.map(c=>g.money[c]),w:ix.map(c=>g.w[c]),l:ix.map(c=>g.l[c]),dir:g.dir,B:g.B,A:g.A,sp:g.sp,ext:g.ext|0,
   hands:ix.map(c=>g.hands[c].map((x,k)=>full?{id:x.id,r:x.r,s:x.s,hid:x.hid?1:0}:c===seat&&!x.hid?{id:x.id,r:x.r,s:x.s}:{id:(c===seat?'h':'o')+k,hid:1})),
   deck:Array(g.deck.length).fill(0),disc:[{id:top.id,r:top.r,s:top.s}],tc:ix.map(c=>g.tc[c]),decl:g.decl<0?-1:R(g.decl),turn:g.turn<0?-1:R(g.turn),st,
   ask:!!(NET.pend&&NET.pend.seat===seat&&g.turn===seat),sel:[],fresh:0,last:null}}
@@ -13042,6 +13043,19 @@ function NETEV(m){if(NET.role!=='host'||!NET.on)return;if(m.t==='sel'||m.t==='sh
 function NETREV(){if(NET.role!=='host'||!NET.on)return;NET.ph='rev';NET.revV=NET.seats.map((s,i)=>JSON.parse(JSON.stringify(view(i,true))));
  NET.seats.forEach(s=>s.rd=0);NET.seats.forEach((s,i)=>i&&send(s.conn,{t:'reveal',v:NET.revV[i]}))}
 function NETNEXT(last){if(NET.role==='host'&&NET.on){NET.seats.forEach((s,i)=>i&&send(s.conn,{t:'next',last,money:rot(G.money,i),w:rot(G.w,i),l:rot(G.l,i)}));NET.ph=last?'end':'pre';if(last)NETCHECK('end')}last?final():nextGame()}
+/* ---------- ゲーム延長（最下位のプレイヤーが決める） ---------- */
+function extDlg(pick){ov(`<div class="rt">ゲームを延長しますか？</div><div class="shh">現在の最下位のあなたが決められます</div>${[1,3,5].map(n=>`<button class="gold" data-x="${n}" style="width:min(80%,280px)">あと${n}ゲーム</button>`).join('')}<button class="gh" data-x="0" style="width:min(80%,280px)">延長せず終了</button>`);
+ document.querySelectorAll('#ov [data-x]').forEach(b=>b.onclick=()=>pick(+b.dataset.x))}
+function extWait(name){ov(`<div class="rt">延長の確認中</div><div class="shh">${safeName(name)}の応答を待っています</div>`)}
+function extOffer(){const g=G,online=NET.role==='host'&&NET.on,sv=i=>CFG.pay===0?g.w[i]*1000-g.l[i]:g.money[i];
+ const all=g.names.map((_,i)=>i),low=Math.min(...all.map(sv)),L=all.filter(i=>sv(i)===low),p=L.includes(g.loser)?g.loser:L[0];
+ let done=0,timer=0;const finish=n=>{if(done)return;done=1;clearTimeout(timer);NET.extW=null;if(g.dead||G!==g)return;ovx();
+  if(!n)return NETNEXT(true);
+  g.ext=(g.ext|0)+n;const x=`${g.names[p]}の希望で${n}ゲーム延長`;toast(x);if(online)NET.seats.forEach((s,i)=>i&&send(s.conn,{t:'mv',x}));NETNEXT(false)};
+ if(p===0)return extDlg(finish);
+ const s=online&&NET.seats[p];if(!s||!s.conn||s.cpu)return finish(0);
+ NET.extW={seat:p,res:finish};timer=setTimeout(()=>finish(0),30000);
+ NET.seats.forEach((q,i)=>i&&send(q.conn,i===p?{t:'extask'}:{t:'extwait',x:g.names[p]}));extWait(g.names[p])}
 function NETRESULT(){const b=$('#bN');if(!b||!NET.on)return;
  if(NET.role==='guest'){b.disabled=true;b.textContent='ホストの進行待ち';send(GU.conn,{t:'revdone'});return}
  const t0=Date.now(),txt=b.textContent;b.disabled=true;b.textContent='全員の結果表示待ち';
@@ -13124,6 +13138,8 @@ function guMsg(m){switch(m.t){
  case'lobby':guLobby(m);break;
  case'start':GU.waiting=0;Object.assign(CFG,m.cfg);NET.on=true;MODE=1;ovx();break;
  case'state':guState(m.v);break;
+ case'extask':extDlg(n=>{if(!send(GU.conn,{t:'ext',n}))return toast('送信できませんでした');extWait('ホスト')});break;
+ case'extwait':extWait(m.x);break;
  case'bn':bn(m.x,m.ms);break;case'spin':spin(m.l,m.x,m.w);break;
  case'shuf':guShuf(m);break;case'sel':guSel(m);break;case'mv':toast(m.x);break;
  case'bar':GU.up&&bar(m.x);break;case'rej':GU.pend=null;break;
@@ -13240,10 +13256,10 @@ setPos(pos.x,pos.y);
 QUICK.forEach(t=>{const b=mk('button');b.textContent=t;b.onclick=()=>submit(t);q.append(b)});
 function place(){
  const vv=window.visualViewport,W=vv?vv.width:innerWidth,H=vv?vv.height:innerHeight,oy=vv?vv.offsetTop:0,ox=vv?vv.offsetLeft:0;
- const kb=!!vv&&innerHeight-vv.height>120,pw=Math.min(W-16,320),ph=Math.min(kb?H-16:360,H-16);
+ const kb=!!vv&&innerHeight-vv.height>120,pw=Math.min(W-16,256),ph=Math.min(kb?210:250,H-16);
  pn.style.width=pw+'px';pn.style.height=ph+'px';
  const left=clamp(pos.x+SZ/2-pw/2,ox+8,ox+W-pw-8);
- let top=kb?oy+8:(pos.y+SZ/2>H/2?pos.y-ph-8:pos.y+SZ+8);
+ let top=kb?oy+H-ph-8:(pos.y+SZ/2>H/2?pos.y-ph-8:pos.y+SZ+8);
  top=clamp(top,oy+8,oy+H-ph-8);
  pn.style.left=left+'px';pn.style.top=top+'px'}
 function updBadge(){bd.textContent=unread>9?'9+':unread;bd.style.display=unread?'block':'none'}
@@ -13255,10 +13271,7 @@ function line(m){
  list.scrollTop=list.scrollHeight}
 function preview(m){
  pv.textContent=m.n+'：'+m.x;pv.classList.add('on');
- const r=pv.getBoundingClientRect(),W=innerWidth;
- pv.style.left=clamp(pos.x+SZ/2-r.width/2,8,W-r.width-8)+'px';
- pv.style.top=(pos.y>r.height+16?pos.y-r.height-8:pos.y+SZ+8)+'px';
- clearTimeout(pvT);pvT=setTimeout(()=>pv.classList.remove('on'),3200)}
+ clearTimeout(pvT);pvT=setTimeout(()=>pv.classList.remove('on'),4500)}
 function add(m){
  msgs.push(m);if(msgs.length>MAX)msgs.shift();line(m);
  if(!m.me&&!open){unread++;updBadge();preview(m)}}
@@ -13272,9 +13285,9 @@ function submit(t){
  if(NET.role==='host'){const m={t:'chat',n:HOST,s:0,x};NET.seats.forEach((s,i)=>i&&send(s.conn,m))}
  else if(NET.role==='guest'){if(!GU.up||!send(GU.conn,{t:'chat',x})){toast('送信できませんでした');return}}
  else return;
- lastSend=now;add({me:1,x});if(t===inp.value)inp.value=''}
+ lastSend=now;add({me:1,x});if(t===inp.value)inp.value='';toggle(0)}
 pn.querySelector('#cx').onclick=()=>toggle(0);
-pn.querySelector('#cs').onclick=()=>{submit(inp.value);inp.focus()};
+pn.querySelector('#cs').onclick=()=>{submit(inp.value);if(open)inp.focus()};
 inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();submit(inp.value)}});
 /* drag */
 let dr=null;
@@ -13304,5 +13317,33 @@ setInterval(()=>{
  const on=!!(NET.role&&NET.on);if(on===vis)return;vis=on;
  fab.style.display=on?'flex':'none';
  if(!on){toggle(0);pv.classList.remove('on');msgs=[];list.textContent='';unread=0;updBadge()}else setPos(pos.x,pos.y)},500);
+})();
+</script><style>
+/* コンパクトで半透明のチャット */
+#cpn{background:#0d103080;border-color:#c9b8ff40;box-shadow:0 6px 20px #0006;border-radius:14px;text-shadow:0 1px 3px #000}
+#cpn .ch{padding:6px 8px 2px 12px;font-size:12px}#cpn .ch button{width:26px;height:26px}
+#cl{padding:2px 8px;gap:5px}.cm{font-size:13px}.cm div{padding:4px 9px}.cm.me div{text-shadow:none}
+.cq{padding:4px 8px 0}.cq button{padding:4px 9px;font-size:12px;background:#0c103099}
+.cr{padding:6px 8px 8px;gap:6px}.cr input{height:34px;padding:0 11px;background:#05071499}.cr button{height:34px;padding:0 12px;text-shadow:none}
+/* 受信通知は最前面の上部に明るく表示 */
+#cpv{z-index:310;left:50%;top:calc(env(safe-area-inset-top,0px) + 100px);transform:translate(-50%,-8px);width:max-content;max-width:min(88vw,360px);background:#fff;color:#0a0d26;border:2px solid #ff7fb8;font-size:15px;font-weight:700;box-shadow:0 8px 24px #000c;transition:opacity .2s,transform .2s}
+#cpv.on{transform:translate(-50%,0)}
+/* 最新の手札 */
+.hand .card.latest{position:relative;overflow:visible;box-shadow:0 0 0 3px #5dffc1,0 0 14px #5dffc1aa}
+.hand .card.latest::after{content:'NEW';position:absolute;top:-17px;left:50%;transform:translateX(-50%);padding:1px 6px;border-radius:99px;background:#5dffc1;color:#06231a;font:800 10px/14px sans-serif;pointer-events:none}
+.hand .card.latest.sel{box-shadow:0 0 0 3px var(--gd),0 0 14px #5dffc1aa}
+/* 特別ゲームのレインボーネオン */
+#spfx{position:fixed;inset:0;z-index:90;pointer-events:none;display:none}
+#spfx.on{display:block;animation:spHue 8s linear infinite}
+#spfx i,#spfx b{position:absolute;inset:0}
+#spfx i{filter:blur(8px);opacity:.6}
+#spfx b{padding:2px;background:conic-gradient(#ff5e8a,#ffb547,#f6ff6b,#5dffa8,#55d6ff,#a685ff,#ff5e8a);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.8}
+#spfx i b{padding:9px}
+@keyframes spHue{to{filter:hue-rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#spfx.on{animation:none}}
+</style><script>(function(){
+const fx=document.createElement('div');fx.id='spfx';fx.innerHTML='<i><b></b></i><b></b>';document.body.append(fx);
+const shown=id=>document.getElementById(id)?.classList.contains('on');
+setInterval(()=>fx.classList.toggle('on',typeof G!=='undefined'&&!!G&&!!G.sp&&(shown('game')||shown('rev'))),300);
 })();
 </script></body></html>
