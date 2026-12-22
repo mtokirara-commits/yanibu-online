@@ -265,8 +265,7 @@ html,body{background:#030512}
 #netbar{position:absolute;z-index:300;top:calc(env(safe-area-inset-top,0px) + 6px);left:50%;transform:translateX(-50%);max-width:92%;padding:6px 14px;border-radius:99px;background:#2a1030f2;border:1px solid #ff9ce8;color:#ffd0f4;font-size:12px;display:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#netbar.on{display:block}
 </style><style>.copy-row{display:flex;gap:8px;justify-content:center;margin:6px 0 10px}.copy-row .gh{flex:1;max-width:170px;padding:9px 10px;font-size:13px;min-height:0}#sqz{position:absolute;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(circle,#1d1763f2,#030512fa 70%)}
 #sqz b{font-size:20px}#sqz small{color:#c9b8ff}#sqz em{font-style:normal;font-size:22px;font-weight:700;min-height:32px}
-.sqc{position:relative;width:180px;aspect-ratio:5/7}.sqc .cv{position:absolute;inset:0;filter:drop-shadow(0 -3px 6px #0008)}.sqc .cv svg{display:block;width:100%;height:100%}
-.sqc .cv.off{transition:transform .22s ease-in,opacity .22s!important;transform:translateY(105%) rotate(8deg);opacity:0}
+.sqc{width:180px;aspect-ratio:5/7;perspective:800px}.flp{position:relative;width:100%;height:100%;transform-style:preserve-3d}.flp>div{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}.flp .bk svg{display:block;width:100%;height:100%}.flp .fr{transform:rotateY(180deg)}
 .sqc.shake{animation:sqShake .14s linear infinite}@keyframes sqShake{25%{transform:translate(-2px,1px) rotate(-.6deg)}75%{transform:translate(2px,-1px) rotate(.6deg)}}
 #sqz.hit{background:radial-gradient(circle,#1f6f99,#030512 70%)}#sqz.hit em{color:#a6efff;font-size:34px}#sqz.miss em{color:#aaa3c8}
 </style></head><body>
@@ -12871,14 +12870,13 @@ let AC=null;document.addEventListener('pointerdown',()=>{try{AC=AC||new(window.A
 function thump(f,v,t=0){if(!AC||AC.state!=='running')return;const o=AC.createOscillator(),a=AC.createGain(),n=AC.currentTime+t;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(40,n+.18);a.gain.setValueAtTime(v,n);a.gain.exponentialRampToValueAtTime(.001,n+.22);o.connect(a).connect(AC.destination);o.start(n);o.stop(n+.25)}
 async function squeeze(g,card,name,need,reach){
  const d=document.createElement('div');d.id='sqz';
- const clip=h=>`polygon(0 0,100% 0,100% 100%,74% 100%,72% ${100-h}%,50% ${100-h*1.25}%,28% ${100-h}%,26% 100%,0 100%)`;
- d.innerHTML=`<b>${safeName(name)}の最後の1枚</b><small>${need}点以下なら届く</small><div class="sqc">${cardH({...card,hid:0},'','--w:180px;margin:0')}<div class="cv" style="clip-path:${clip(0)}">${csvg({hid:1})}</div></div><em></em>`;
+  d.innerHTML=`<b>${safeName(name)}の最後の1枚</b><small>${need}点以下なら届く</small><div class="sqc"><div class="flp"><div class="bk">${csvg({hid:1})}</div><div class="fr">${cardH({...card,hid:0},'','--w:180px;margin:0')}</div></div></div><em></em>`;
  $('#app').appendChild(d);
- const box=d.querySelector('.sqc'),cv=d.querySelector('.cv'),msg=d.querySelector('em');
+ const box=d.querySelector('.sqc'),fl=d.querySelector('.flp'),msg=d.querySelector('em');
  let gap=850,on=true;const beat=()=>{if(!on||!d.isConnected||g.dead)return;thump(90,.5);thump(70,.35,.16);try{navigator.vibrate&&navigator.vibrate([25,100,20])}catch(e){}setTimeout(beat,gap)};beat();
- for(const [h,t,wait,speed,text] of [[13,700,900,800,'…'],[23,1100,900,600,'見えてきた…'],[34,1500,1300,420,'まだ分からない…']]){
-  if(g.dead)break;gap=speed;cv.style.transition=`clip-path ${t}ms cubic-bezier(.5,0,.3,1)`;cv.style.clipPath=clip(h);await sl(t);msg.textContent=text;box.classList.add('shake');await sl(wait);box.classList.remove('shake')}
- on=false;if(!g.dead){msg.textContent='';await sl(550);cv.classList.add('off');thump(reach?220:130,.9);d.classList.add(reach?'hit':'miss');msg.textContent=reach?'届いた！':'届かず…';
+ for(const [h,t,wait,speed,text] of [[28,700,900,800,'…'],[52,1100,900,600,'見えてきた…'],[76,1500,1300,420,'まだ分からない…']]){
+  if(g.dead)break;gap=speed;fl.style.transition=`transform ${t}ms cubic-bezier(.5,0,.3,1)`;fl.style.transform=`rotateY(${h}deg)`;await sl(t);msg.textContent=text;box.classList.add('shake');await sl(wait);box.classList.remove('shake')}
+ on=false;if(!g.dead){msg.textContent='';await sl(550);fl.style.transition='transform .6s cubic-bezier(.3,.7,.2,1)';fl.style.transform='rotateY(180deg)';await sl(600);thump(reach?220:130,.9);d.classList.add(reach?'hit':'miss');msg.textContent=reach?'届いた！':'届かず…';
   try{navigator.vibrate&&navigator.vibrate(reach?[80,40,200]:60)}catch(e){}await sl(1300)}
  d.remove()}
 async function reveal(){const g=G;g.turn=-1;$('#rev').classList.remove('tense','tensed');go('rev');$('#rtl').textContent=`第${g.n}ゲーム　開示`;$('#ri').textContent=`宣言　${g.names[g.decl]}`;
@@ -12962,13 +12960,13 @@ function animateMoney(n){const el=$('.result-hero .big');if(!el||reducedMotion()
 
 function final(){const g=G,n=g.names.length,PO=CFG.pay===0,sv=i=>PO?g.w[i]*1000-g.l[i]:g.money[i],val=i=>PO?g.w[i]+'勝'+g.l[i]+'敗':yen(g.money[i]),vc=i=>PO?'neutral':moneyClass(g.money[i]),O=g.names.map((x,i)=>i).sort((a,b)=>sv(b)-sv(a));
  const R=[];O.forEach((i,k)=>R.push(k>0&&sv(i)===sv(O[k-1])?R[k-1]:k+1));
- const me=O.indexOf(0),pn=Math.min(3,n),rest=O.slice(3),win=R[me]===1,DL=[2.6,1.5,.6],H=[150,108,80],CN=['rk1','rk2','rk3'];
+ const me=O.indexOf(0),pn=Math.min(3,n),rest=O.slice(3),draw=R[1]===1,win=!draw&&R[me]===1,DL=[2.6,1.5,.6],H=[150,108,80],CN=['rk1','rk2','rk3'];
  const crown='<svg class="pd-crown" viewBox="0 0 32 24" aria-hidden="true"><path d="M3 20 1 6l8 6 7-10 7 10 8-6-2 14Z" fill="currentColor"/></svg>';
- const col=k=>{const i=O[k];return `<div class="pd ${CN[k]} ${i===0?'mine':''}" style="--h:${H[k]}px;--dl:${DL[k]}s"><div class="pd-who">${k===0?crown:'<span class="pd-crown"></span>'}<span class="pd-av${avCls(i)}"${avSt(i)}>${i===0&&ICON?'':safeName(ini(g.names[i]))}</span><span class="pd-name">${safeName(g.names[i])}</span><b class="pd-money ${vc(i)}">${val(i)}</b></div><div class="pd-base"><span>${R[k]}</span></div></div>`};
+ const col=k=>{const i=O[k];return `<div class="pd ${CN[R[k]-1]||'rk3'} ${i===0?'mine':''}" style="--h:${H[R[k]-1]||H[2]}px;--dl:${DL[k]}s"><div class="pd-who">${R[k]===1&&!draw?crown:'<span class="pd-crown"></span>'}<span class="pd-av${avCls(i)}"${avSt(i)}>${i===0&&ICON?'':safeName(ini(g.names[i]))}</span><span class="pd-name">${safeName(g.names[i])}</span><b class="pd-money ${vc(i)}">${val(i)}</b></div><div class="pd-base"><span>${R[k]}</span></div></div>`};
  const ord=pn===3?[1,0,2]:pn===2?[1,0]:[0];
  const cf=['#ff9ce8','#a6dfff','#c9b8ff','#ffffff'];
  const conf=Array.from({length:30},(_,k)=>`<i style="--x:${(Math.random()*100).toFixed(1)}%;--d:${(2.6+Math.random()*.9).toFixed(2)}s;--t:${(2.4+Math.random()*1.4).toFixed(2)}s;--c:${cf[k%4]};--r:${Math.round(Math.random()*360)}deg"></i>`).join('');
- ov(`<div class="result-page final-page" data-outcome="${win?'yanibu-win':'final'}"><div class="result-top"><b>Yanibu Online</b><span>全 ${g.n} ゲーム終了</span></div><div class="result-body"><div class="award-title"><small>AWARD CEREMONY</small><h1>最終結果発表</h1></div><div class="podium" style="--pn:${pn}"><div class="beam"></div>${ord.map(col).join('')}</div>${rest.length?`<div class="result-list rest-list">${rest.map((i,k)=>`<div class="result-line final-line ${i===0?'mine':''}" style="--row:${k}"><span class="rank">${String(R[k+3]).padStart(2,'0')}</span><span class="person"><i${i===0&&ICON?` class="ic" style="background-image:url(${ICON})"`:''}></i>${safeName(g.names[i])}</span><b class="${vc(i)}">${val(i)}</b></div>`).join('')}</div>`:''}<div class="myrank"><span>あなたの順位</span><b>${R[me]}位</b><em class="${vc(0)}">${val(0)}</em></div><div class="confetti" aria-hidden="true">${conf}</div></div><div class="result-footer"><button class="gold" id="bH">ホームへ</button></div></div>`);$('#bH').onclick=()=>{NETLEAVE();ovx();go('title')}}
+ ov(`<div class="result-page final-page" data-outcome="${win?'yanibu-win':'final'}"><div class="result-top"><b>Yanibu Online</b><span>全 ${g.n} ゲーム終了</span></div><div class="result-body"><div class="award-title"><small>AWARD CEREMONY</small><h1>${draw?'ドロー':'最終結果発表'}</h1></div><div class="podium" style="--pn:${pn}"><div class="beam"></div>${ord.map(col).join('')}</div>${rest.length?`<div class="result-list rest-list">${rest.map((i,k)=>`<div class="result-line final-line ${i===0?'mine':''}" style="--row:${k}"><span class="rank">${String(R[k+3]).padStart(2,'0')}</span><span class="person"><i${i===0&&ICON?` class="ic" style="background-image:url(${ICON})"`:''}></i>${safeName(g.names[i])}</span><b class="${vc(i)}">${val(i)}</b></div>`).join('')}</div>`:''}<div class="myrank"><span>あなたの順位</span><b>${draw&&R[me]===1?'ドロー':R[me]+'位'}</b><em class="${vc(0)}">${val(0)}</em></div><div class="confetti" aria-hidden="true">${conf}</div></div><div class="result-footer"><button class="gold" id="bH">ホームへ</button></div></div>`);$('#bH').onclick=()=>{NETLEAVE();ovx();go('title')}}
 
 let HIS=[],HP=0;try{HIS=JSON.parse(localStorage.getItem('yh')||'[]')}catch(e){}
 function hist(p){const m=Math.max(0,Math.ceil(HIS.length/5)-1);HP=Math.max(0,Math.min(m,p));const L=HIS.slice().reverse().slice(HP*5,HP*5+5);
@@ -13419,10 +13417,10 @@ setInterval(()=>{
 .cq{padding:3px 6px 0;gap:4px}.cq button{padding:2px 7px;font-size:11px}
 .cr{padding:4px 6px 6px;gap:4px}.cr input{height:30px;padding:0 9px}.cr button{height:30px;padding:0 9px;font-size:12px}
 /* 受信したメッセージは黄色で、周りを暗くして区別 */
-.cm:not(.me) div{background:#ffe14d;color:#141000}
-#cpv{background:#ffe14d;color:#141000;border:3px solid #000;border-radius:12px;box-shadow:0 0 0 3px #fff,0 0 0 14px #000b,0 14px 36px 14px #000c}
+.cm:not(.me) div{background:#2b2a63;color:#f4f2ff}
+#cpv{background:#1c1b4af2;color:#f4f2ff;border:1px solid #c9b8ff66;border-radius:18px;box-shadow:0 8px 24px #0008;font-weight:500}
 /* 未読の赤い丸はゆっくり点滅 */
-#cbd{background:#ff2638;color:#fff;top:-6px;right:-6px;min-width:20px;height:20px;line-height:20px;border-radius:10px;box-shadow:0 0 0 2px #fff;animation:cbdBlink 2s ease-in-out infinite}
+#cbd{background:#c9b8ff;color:#0a0d26;top:-6px;right:-6px;min-width:20px;height:20px;line-height:20px;border-radius:10px;box-shadow:0 0 0 2px #0a0d26}
 @keyframes cbdBlink{50%{opacity:.2}}
 @media(prefers-reduced-motion:reduce){#cbd{animation:none}}
 /* 最新の手札 */
@@ -13453,19 +13451,5 @@ setInterval(()=>fx.classList.toggle('on',typeof G!=='undefined'&&!!G&&!!G.sp&&(s
 @keyframes tpurB{from{transform:translate(0,0) scale(1.1);opacity:.9}to{transform:translate(-26%,-22%) scale(.85);opacity:.4}}
 @media(prefers-reduced-motion:reduce){#tpur i{animation:none}}
 </style><script>(function(){const t=document.getElementById('title');if(!t)return;const d=document.createElement('div');d.id='tpur';d.setAttribute('aria-hidden','true');d.innerHTML='<i></i><i></i>';t.append(d)})();</script><script>
-/* たまに顔を出すトイプードル */
-(function(){
-const st=document.createElement('style');st.textContent=`#poo{position:absolute;bottom:0;width:110px;height:110px;z-index:20;pointer-events:none;transform:translateY(105%)}#poo svg{width:100%;height:100%;display:block}#poo.go{animation:pooPeek 3.2s ease-in-out forwards}
-@keyframes pooPeek{0%{transform:translateY(105%)}14%{transform:translateY(0) rotate(0)}20%{transform:translateY(10%)}26%,40%{transform:translateY(4%) rotate(0)}50%{transform:translateY(4%) rotate(11deg)}68%{transform:translateY(4%) rotate(-9deg)}80%{transform:translateY(4%) rotate(0)}100%{transform:translateY(105%)}}`;
-document.head.appendChild(st);
-const SVG='<svg viewBox="0 0 120 120"><circle cx="24" cy="62" r="17" fill="#a96b3c"/><circle cx="20" cy="78" r="15" fill="#a96b3c"/><circle cx="27" cy="92" r="13" fill="#a96b3c"/><circle cx="96" cy="62" r="17" fill="#a96b3c"/><circle cx="100" cy="78" r="15" fill="#a96b3c"/><circle cx="93" cy="92" r="13" fill="#a96b3c"/><circle cx="60" cy="66" r="35" fill="#c98a55"/><circle cx="40" cy="44" r="15" fill="#c98a55"/><circle cx="80" cy="44" r="15" fill="#c98a55"/><circle cx="60" cy="34" r="19" fill="#c98a55"/><circle cx="46" cy="30" r="12" fill="#c98a55"/><circle cx="74" cy="30" r="12" fill="#c98a55"/><circle cx="60" cy="22" r="11" fill="#c98a55"/><ellipse cx="44" cy="66" rx="7" ry="9" fill="#2b1810"/><ellipse cx="76" cy="66" rx="7" ry="9" fill="#2b1810"/><circle cx="46.5" cy="62" r="3" fill="#fff"/><circle cx="78.5" cy="62" r="3" fill="#fff"/><circle cx="42" cy="70" r="1.4" fill="#fff"/><circle cx="74" cy="70" r="1.4" fill="#fff"/><circle cx="52" cy="83" r="11" fill="#e6b98a"/><circle cx="68" cy="83" r="11" fill="#e6b98a"/><circle cx="60" cy="87" r="11" fill="#e6b98a"/><ellipse cx="60" cy="78" rx="6" ry="4.5" fill="#2b1810"/><path d="M52 86q4 5 8 0q4 5 8 0" fill="none" stroke="#2b1810" stroke-width="2" stroke-linecap="round"/><path d="M56 90q4 11 8 0z" fill="#ff8fa8"/><ellipse cx="33" cy="80" rx="7" ry="4" fill="#ff8fa8" opacity=".6"/><ellipse cx="87" cy="80" rx="7" ry="4" fill="#ff8fa8" opacity=".6"/><circle cx="34" cy="108" r="11" fill="#d89a63"/><circle cx="46" cy="109" r="10" fill="#d89a63"/><circle cx="74" cy="109" r="10" fill="#d89a63"/><circle cx="86" cy="108" r="11" fill="#d89a63"/></svg>';
-function peek(){const game=document.getElementById('game');
- if(document.hidden||!game.classList.contains('on')||document.getElementById('ov').classList.contains('on')||document.getElementById('poo'))return false;
- const d=document.createElement('div');d.id='poo';d.setAttribute('aria-hidden','true');d.innerHTML=SVG;
- d.style[Math.random()<.5?'left':'right']=4+Math.random()*18+'%';d.className='go';document.getElementById('app').appendChild(d);
- setTimeout(()=>d.remove(),3300);return true}
-const next=ms=>setTimeout(()=>next(peek()?90000+Math.random()*150000:8000),ms);
-next(45000+Math.random()*75000);
-})();
 </script>
 </body></html>
