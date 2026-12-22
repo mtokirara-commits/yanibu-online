@@ -12739,7 +12739,7 @@ $('#bNx').onclick=()=>{if(document.activeElement)document.activeElement.blur();w
 $('#bGo').addEventListener('click',()=>{try{if(SAVE)localStorage.setItem(SK,JSON.stringify(Object.fromEntries(ROWS.map(([k])=>[k,CFG[k]]))))}catch(e){}});
 let MODE=1;$('#bPrac').onclick=()=>{MODE=0;$('#bGo').textContent='対戦開始';go('set');tab()};$('#bStart').onclick=()=>{ov(`<div class="rt">はじめかた</div><button class="gold" id="st1">部屋を作る</button><button class="gh" id="stJ">ルームに参加</button><button class="tx" id="st3">戻る</button>`);$('#st1').onclick=()=>{MODE=1;ovx();$('#bGo').textContent='ルームを作成';go('set');tab()};$('#stJ').onclick=()=>{ovx();go('join')};$('#st3').onclick=ovx};
 document.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>go(b.dataset.b));$('#bBack').onclick=()=>ST>0?wiz(ST-1):go('title');
-const rules=()=>{const o=ov(`<div class="rt">ルール</div><div class="rl"><div><b>点数</b>A=1　J=11　Q=12　K=13</div><div><b>ジョーカー</b>0点（0点同士のときだけ多いほうが強い）</div><div><b>同じ数字</b>1回分だけ数える</div><div><b>宣言</b>2周目から5点以下で可能</div><div><b>宣言後</b>AとJKは捨て札から取れない</div><div><b>勝敗</b>同点以下の相手がいれば失敗</div></div><button class="gold" id="bX">閉じる</button>`);$('#bX').onclick=ovx};$('#bRule').onclick=rules;
+const rules=()=>{const o=ov(`<div class="rt">ルール</div><div class="rl"><div><b>点数</b>A=1　J=11　Q=12　K=13</div><div><b>ジョーカー</b>0点（0点同士のときだけ多いほうが強い）。ジョーカーを持ってアサフすると、受取額が5割増し</div><div><b>同じ数字</b>1回分だけ数える</div><div><b>宣言</b>2周目から5点以下で可能</div><div><b>宣言後</b>AとJKは捨て札から取れない</div><div><b>勝敗</b>同点以下の相手がいれば失敗</div></div><button class="gold" id="bX">閉じる</button>`);$('#bX').onclick=ovx};$('#bRule').onclick=rules;
 $('#bMenu').onclick=()=>{if($('#ov').classList.contains('on'))return;ov(`<div class="rt">メニュー</div><button class="gold" id="m1">続ける</button><button class="gh" id="m2">ルール</button><button class="gh" id="m3">対戦を終了</button>`);$('#m1').onclick=ovx;$('#m2').onclick=rules;$('#m3').onclick=()=>{G.dead=1;NETLEAVE();ovx();go('title')}};
 /* roulette */
 async function spin(labels,title,w){NETEV({t:'spin',l:labels,x:title,w});const n=labels.length,s=360/n,pt=(a,r)=>[r*Math.sin(a*Math.PI/180),-r*Math.cos(a*Math.PI/180)];
@@ -12869,15 +12869,16 @@ async function reveal(){const g=G;g.turn=-1;$('#rev').classList.remove('tense','
  }
  if(g.dead)return;
  const cnt=C.filter(p=>g.st[p]!=='お手上げ'&&key(g.hands[p])<=dk),ok=!cnt.length,d=Array(g.P).fill(0),tot=g.B*(g.P-1);
- if(ok){if(CFG.share&&C.length>1){const ls=C.slice().sort((a,b)=>key(g.hands[a])-key(g.hands[b])),rt=g.P==3?[.4,.6]:[.2,.3,.5];let s=0;ls.forEach((p,i)=>{const v=i==ls.length-1?tot-s:Math.floor(tot*rt[i]);d[p]=-v;s+=v})}else C.forEach(p=>d[p]=-g.B);d[g.decl]=tot}else{d[g.decl]=-g.A*cnt.length;cnt.forEach(p=>d[p]=g.A)}
+ if(ok){if(CFG.share&&C.length>1){const ls=C.slice().sort((a,b)=>key(g.hands[a])-key(g.hands[b])),rt=g.P==3?[.4,.6]:[.2,.3,.5];let s=0;ls.forEach((p,i)=>{const v=i==ls.length-1?tot-s:Math.floor(tot*rt[i]);d[p]=-v;s+=v})}else C.forEach(p=>d[p]=-g.B);d[g.decl]=tot}else{d[g.decl]=-g.A*cnt.length;cnt.forEach(p=>d[p]=g.A);if(CFG.pay!==0)cnt.forEach(p=>{if(jk(g.hands[p])){const b=Math.floor(g.A/2);d[p]+=b;d[g.decl]-=b}})}
  d.forEach((x,i)=>g.money[i]+=x);
+ const jn=CFG.pay!==0&&!ok?cnt.filter(p=>jk(g.hands[p])):[],jnote=jn.length?`（ジョーカー返し：${jn.map(p=>safeName(g.names[p])).join('・')}に＋${yen(Math.floor(g.A/2))}）`:'';
  const me=g.decl==0?(ok?0:1):ok?3:cnt.includes(0)?2:4,LB=['ヤニブ成功','ヤニブ失敗','アサフ成功','アサフ失敗','セーフ'][me];const outcome=['yanibu-win','yanibu-loss','asaf-win','asaf-loss','safe'][me];const outcomeDesc=['宣言成功',lower.size?'相手に逆転された':'同点の相手がいた',lower.has(0)?'宣言者を逆転':'同点でアサフ成立','宣言者が勝利',cnt.map(p=>safeName(g.names[p])).join('・')+'がヤニブ返しなので回避'][me];if(ok){$('#r'+g.decl).classList.add('beat')}else{$('#r'+g.decl).classList.add('failed');cnt.forEach(p=>$('#r'+p).classList.add('beat'))}await sl(650);if(g.dead)return;
  for(let i=0;i<g.P;i++){const w=i==g.decl?ok:!ok&&cnt.includes(i),l=i==g.decl?!ok:ok;if(w)g.w[i]++;else if(l)g.l[i]++}
  g.loser=ok?C.slice().sort((a,b)=>key(g.hands[b])-key(g.hands[a]))[0]:g.decl;
  const histId=g.session?g.session+':'+g.n:null;if(!histId||!HIS.some(h=>h.id===histId))HIS.push({n:g.n,r:LB,x:d[0],t:g.money[0],p:g.names[0],id:histId});HIS=HIS.slice(-100);try{localStorage.setItem('yh',JSON.stringify(HIS))}catch(e){}
  const last=g.n>=CFG.games+(g.ext|0);const RS=Array.from({length:g.P},(_,i)=>{const w=i==g.decl?ok:!ok&&cnt.includes(i),l=i==g.decl?!ok:ok;return w?1:l?-1:0}),WL=['負け','－','勝ち'];
  await showOutcome(outcome,LB,outcomeDesc,d[0],sc(g.hands[g.decl]),sc(g.hands[0]));if(g.dead)return;
- ov(`<div class="result-page" data-outcome="${outcome}" data-negative="${d[0]<0}"><div class="result-top"><b>Yanibu Online</b><span>第 ${g.n} ゲーム / ${CFG.games+(g.ext|0)}</span></div><div class="result-body"><div class="result-hero">${motionMark(outcome)}<div class="outcome-kicker">${me===4?'SAFE':me<2?'YANIBU':'ASAF'} / ${me===4?'AVOIDED':me===0||me===2?'SUCCESS':'FAILED'}</div><h1>${LB}</h1><div class="outcome-desc">${outcomeDesc}</div>${CFG.pay===0?`<div class="sub">今回の結果</div><div class="big ${moneyClass(RS[0])}">${WL[RS[0]+1]}</div>`:`<div class="sub">今回の収支</div><div class="big ${moneyClass(d[0])}">${moneyDisplay(d[0])}</div>`}</div><div><div class="result-caption">${CFG.pay===0?"プレイヤー別結果":"プレイヤー別収支"}</div><div class="result-list"><div class="result-line head"><span>プレイヤー</span><span>今回</span><span>累計</span></div>${g.names.map((n,i)=>`<div class="result-line ${i===0?'mine':''}" style="--row:${i+1}"><span class="person"><i></i>${safeName(n)}</span>${CFG.pay===0?`<b class="${moneyClass(RS[i])}">${WL[RS[i]+1]}</b><span>${g.w[i]}勝${g.l[i]}敗</span>`:`<b class="${moneyClass(d[i])}">${yen(d[i])}</b><span class="${moneyClass(g.money[i])}">${yen(g.money[i])}</span>`}</div>`).join('')}</div></div></div><div class="result-footer"><button class="gold" id="bN">${last?'最終結果':'次のゲーム'}</button></div></div>`);
+ ov(`<div class="result-page" data-outcome="${outcome}" data-negative="${d[0]<0}"><div class="result-top"><b>Yanibu Online</b><span>第 ${g.n} ゲーム / ${CFG.games+(g.ext|0)}</span></div><div class="result-body"><div class="result-hero">${motionMark(outcome)}<div class="outcome-kicker">${me===4?'SAFE':me<2?'YANIBU':'ASAF'} / ${me===4?'AVOIDED':me===0||me===2?'SUCCESS':'FAILED'}</div><h1>${LB}</h1><div class="outcome-desc">${outcomeDesc}${jnote}</div>${CFG.pay===0?`<div class="sub">今回の結果</div><div class="big ${moneyClass(RS[0])}">${WL[RS[0]+1]}</div>`:`<div class="sub">今回の収支</div><div class="big ${moneyClass(d[0])}">${moneyDisplay(d[0])}</div>`}</div><div><div class="result-caption">${CFG.pay===0?"プレイヤー別結果":"プレイヤー別収支"}</div><div class="result-list"><div class="result-line head"><span>プレイヤー</span><span>今回</span><span>累計</span></div>${g.names.map((n,i)=>`<div class="result-line ${i===0?'mine':''}" style="--row:${i+1}"><span class="person"><i></i>${safeName(n)}</span>${CFG.pay===0?`<b class="${moneyClass(RS[i])}">${WL[RS[i]+1]}</b><span>${g.w[i]}勝${g.l[i]}敗</span>`:`<b class="${moneyClass(d[i])}">${yen(d[i])}</b><span class="${moneyClass(g.money[i])}">${yen(g.money[i])}</span>`}</div>`).join('')}</div></div></div><div class="result-footer"><button class="gold" id="bN">${last?'最終結果':'次のゲーム'}</button></div></div>`);
  if(CFG.pay!==0)animateMoney(d[0]);NETRESULT();$('#bN').onclick=()=>last?extOffer():NETNEXT(false)}
 const safeName=n=>String(n).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const moneyClass=n=>n>0?'pos':n<0?'neg':'neutral';
@@ -13256,7 +13257,7 @@ setPos(pos.x,pos.y);
 QUICK.forEach(t=>{const b=mk('button');b.textContent=t;b.onclick=()=>submit(t);q.append(b)});
 function place(){
  const vv=window.visualViewport,W=vv?vv.width:innerWidth,H=vv?vv.height:innerHeight,oy=vv?vv.offsetTop:0,ox=vv?vv.offsetLeft:0;
- const kb=!!vv&&innerHeight-vv.height>120,pw=Math.min(W-16,256),ph=Math.min(kb?210:250,H-16);
+ const kb=!!vv&&innerHeight-vv.height>120,pw=Math.min(W-16,212),ph=Math.min(kb?176:196,H-16);
  pn.style.width=pw+'px';pn.style.height=ph+'px';
  const left=clamp(pos.x+SZ/2-pw/2,ox+8,ox+W-pw-8);
  let top=kb?oy+H-ph-8:(pos.y+SZ/2>H/2?pos.y-ph-8:pos.y+SZ+8);
@@ -13328,6 +13329,18 @@ setInterval(()=>{
 /* 受信通知は最前面の上部に明るく表示 */
 #cpv{z-index:310;left:50%;top:calc(env(safe-area-inset-top,0px) + 100px);transform:translate(-50%,-8px);width:max-content;max-width:min(88vw,360px);background:#fff;color:#0a0d26;border:2px solid #ff7fb8;font-size:15px;font-weight:700;box-shadow:0 8px 24px #000c;transition:opacity .2s,transform .2s}
 #cpv.on{transform:translate(-50%,0)}
+/* さらに小型化 */
+#cpn{border-radius:12px}#cpn .ch{padding:3px 5px 0 9px;font-size:11px}#cpn .ch button{width:22px;height:22px;font-size:13px}
+#cl{padding:2px 6px;gap:3px}#cl:empty:before{font-size:10px}.cm{font-size:12px;max-width:92%;text-shadow:none}.cm small{font-size:9px;margin:0 0 0 4px;text-shadow:0 1px 3px #000}.cm div{padding:3px 7px}
+.cq{padding:3px 6px 0;gap:4px}.cq button{padding:2px 7px;font-size:11px}
+.cr{padding:4px 6px 6px;gap:4px}.cr input{height:30px;padding:0 9px}.cr button{height:30px;padding:0 9px;font-size:12px}
+/* 受信したメッセージは黄色で、周りを暗くして区別 */
+.cm:not(.me) div{background:#ffe14d;color:#141000}
+#cpv{background:#ffe14d;color:#141000;border:3px solid #000;border-radius:12px;box-shadow:0 0 0 3px #fff,0 0 0 14px #000b,0 14px 36px 14px #000c}
+/* 未読の赤い丸はゆっくり点滅 */
+#cbd{background:#ff2638;color:#fff;top:-6px;right:-6px;min-width:20px;height:20px;line-height:20px;border-radius:10px;box-shadow:0 0 0 2px #fff;animation:cbdBlink 2s ease-in-out infinite}
+@keyframes cbdBlink{50%{opacity:.2}}
+@media(prefers-reduced-motion:reduce){#cbd{animation:none}}
 /* 最新の手札 */
 .hand .card.latest{position:relative;overflow:visible;box-shadow:0 0 0 3px #5dffc1,0 0 14px #5dffc1aa}
 .hand .card.latest::after{content:'NEW';position:absolute;top:-17px;left:50%;transform:translateX(-50%);padding:1px 6px;border-radius:99px;background:#5dffc1;color:#06231a;font:800 10px/14px sans-serif;pointer-events:none}
@@ -13346,4 +13359,13 @@ const fx=document.createElement('div');fx.id='spfx';fx.innerHTML='<i><b></b></i>
 const shown=id=>document.getElementById(id)?.classList.contains('on');
 setInterval(()=>fx.classList.toggle('on',typeof G!=='undefined'&&!!G&&!!G.sp&&(shown('game')||shown('rev'))),300);
 })();
-</script></body></html>
+</script><style>
+/* タイトル画面：紫の光がゆっくり揺らめく */
+#tpur{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:4;mix-blend-mode:screen}
+#tpur i{position:absolute;width:130%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#9b4dff80,#6a2cff33 38%,transparent 68%);animation:tpurA 11s ease-in-out infinite alternate}
+#tpur i:first-child{left:-65%;top:-5%}
+#tpur i:last-child{right:-65%;bottom:-10%;animation:tpurB 14s ease-in-out infinite alternate}
+@keyframes tpurA{from{transform:translate(0,0) scale(.85);opacity:.45}to{transform:translate(28%,18%) scale(1.15);opacity:1}}
+@keyframes tpurB{from{transform:translate(0,0) scale(1.1);opacity:.9}to{transform:translate(-26%,-22%) scale(.85);opacity:.4}}
+@media(prefers-reduced-motion:reduce){#tpur i{animation:none}}
+</style><script>(function(){const t=document.getElementById('title');if(!t)return;const d=document.createElement('div');d.id='tpur';d.setAttribute('aria-hidden','true');d.innerHTML='<i></i><i></i>';t.append(d)})();</script></body></html>
